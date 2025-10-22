@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Visionaire — Login</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-left">
+      <img class="logo-v" src="/assets/logo.png" alt="Visionaire">
+      <h1>Visionaire</h1>
+      <p>Management System</p>
+    </div>
+
+    <div class="login-form">
+      <h3>LOGIN</h3>
+      <input id="email" class="input" placeholder="Username (email)" />
+      <input id="password" class="input" type="password" placeholder="Password" />
+      <button id="loginBtn" class="btn-primary">Log In</button>
+      <p class="small-muted">Powered by <b>AI</b></p>
+      <p id="msg" style="margin-top:8px"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ========== CONFIG: REPLACE WITH YOUR FIREBASE WEB CONFIG ==========
+  const firebaseConfig = {
+    apiKey: "REPLACE_FIREBASE_API_KEY",
+    authDomain: "REPLACE_FIREBASE_AUTH_DOMAIN",
+    projectId: "REPLACE_PROJECT_ID",
+  };
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  document.getElementById('loginBtn').addEventListener('click', async () => {
+    const email = document.getElementById('email').value;
+    const pw = document.getElementById('password').value;
+    if (!email || !pw) return alert('Fill both fields');
+    try {
+      await auth.signInWithEmailAndPassword(email, pw);
+      window.location = '/dashboard.html';
+    } catch (e) {
+      document.getElementById('msg').innerHTML = '<span style="color:#ff9999">' + e.message + '</span>';
+    }
+  });
+</script>
+</body>
+</html>

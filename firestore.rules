@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // users: admin can read all; user can read his own doc; only admin can update/delete
+    match /users/{userId} {
+      allow create: if request.auth != null;
+      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.token.role == 'admin' || request.auth.token.role == 'coach');
+      allow update, delete: if request.auth != null && request.auth.token.role == 'admin';
+    }
+
+    // players: admins write; coaches/admin read all; player can read his own record (playerUserId)
+    match /players/{playerId} {
+      allow read: if request.auth != null && (
+                    request.auth.token.role == 'admin' ||
+                    request.auth.token.role == 'coach' ||
+                    resource.data.playerUserId == request.auth.uid
+                  );
+      allow create, update, delete: if request.auth != null && request.auth.token.role == 'admin';
+    }
+
+    // schedules: admin write; everyone authenticated can read
+    match /schedules/{id} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null && request.auth.token.role == 'admin';
+    }
+
+    // ai_recommendations: admin/coach create; owner or admin/coach can read; admin can delete/update
+    match /ai_recommendations/{id} {
+      allow create: if request.auth != null && (request.auth.token.role == 'admin' || request.auth.token.role == 'coach');
+      allow read: if request.auth != null && (
+                    request.auth.token.role == 'admin' ||
+                    request.auth.token.role == 'coach' ||
+                    resource.data.playerUserId == request.auth.uid
+                  );
+      allow update, delete: if request.auth != null && request.auth.token.role == 'admin';
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

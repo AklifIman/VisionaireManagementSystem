@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Register</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px">
+  <div style="width:420px;background:rgba(12,18,26,0.6);padding:20px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)">
+    <h3 style="color:#00bbf9">Create Account</h3>
+    <input id="name" class="input" placeholder="Full name">
+    <input id="email" class="input" placeholder="Email">
+    <input id="password" class="input" type="password" placeholder="Password">
+    <select id="role" class="input">
+      <option value="player">Player</option>
+      <option value="coach">Coach</option>
+      <option value="admin">Admin</option>
+    </select>
+    <button id="createBtn" class="btn-primary">Create Account</button>
+    <p id="msg" class="small-muted"></p>
+    <p class="small-muted">Note: Admins must set roles via custom claims for full privileges.</p>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "REPLACE_FIREBASE_API_KEY",
+    authDomain: "REPLACE_FIREBASE_AUTH_DOMAIN",
+    projectId: "REPLACE_PROJECT_ID",
+  };
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  document.getElementById('createBtn').onclick = async () => {
+    const name = document.getElementById('name').value;
+    const email = document.getElementById('email').value;
+    const pw = document.getElementById('password').value;
+    const role = document.getElementById('role').value;
+    try {
+      const cred = await auth.createUserWithEmailAndPassword(email, pw);
+      const uid = cred.user.uid;
+      await db.collection('users').doc(uid).set({
+        name, email, role, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      document.getElementById('msg').innerText = 'Account created. Wait for role activation.';
+      setTimeout(()=>location='/',1500);
+    } catch(e) {
+      document.getElementById('msg').innerText = e.message;
+    }
+  };
+</script>
+</body>
+</html>

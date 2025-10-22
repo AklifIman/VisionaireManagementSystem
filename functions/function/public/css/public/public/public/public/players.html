@@ -1,0 +1,87 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Players</title><link rel="stylesheet" href="/css/style.css"></head>
+<body style="padding:20px">
+<div style="display:flex;align-items:center;justify-content:space-between">
+  <h3>Players</h3>
+  <div><a href="/dashboard.html" style="color:var(--muted)">Back</a></div>
+</div>
+
+<div id="controls" style="margin-bottom:12px"></div>
+<div id="playersGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = { apiKey:"REPLACE_FIREBASE_API_KEY", authDomain:"REPLACE_FIREBASE_AUTH_DOMAIN", projectId:"REPLACE_PROJECT_ID" };
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+auth.onAuthStateChanged(async user => {
+  if (!user) return location='/';
+  const idToken = await user.getIdToken();
+  const role = (await user.getIdTokenResult()).claims.role || 'player';
+  if (role === 'admin') {
+    document.getElementById('controls').innerHTML = `<button id="showAdd" class="btn-primary" style="padding:8px 12px">Add Player</button>
+      <div id="addForm" style="display:none;margin-top:10px">
+        <input id="pname" class="input" placeholder="Name">
+        <input id="ppos" class="input" placeholder="Position">
+        <button id="create" class="btn-primary">Create</button>
+      </div>`;
+    document.getElementById('showAdd').onclick = ()=>document.getElementById('addForm').style.display='block';
+    document.getElementById('create').onclick = async () => {
+      const name = document.getElementById('pname').value;
+      const pos = document.getElementById('ppos').value;
+      const resp = await fetch('/api/players', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'Authorization': 'Bearer '+idToken },
+        body: JSON.stringify({ name, position: pos })
+      });
+      if (resp.ok) loadPlayers(); else alert('Error creating');
+    };
+  }
+  loadPlayers();
+});
+
+async function loadPlayers(){
+  const user = auth.currentUser;
+  const idToken = await user.getIdToken();
+  const res = await fetch('/api/players', { headers: { Authorization: 'Bearer '+idToken }});
+  const players = await res.json();
+  const grid = document.getElementById('playersGrid'); grid.innerHTML = '';
+  players.forEach(p => {
+    const card = document.createElement('div'); card.className='card';
+    card.innerHTML = `<div style="font-weight:600">${p.name}</div><div style="color:var(--muted)">${p.position||''}</div>
+      <div style="margin-top:8px" id="act-${p.id}"></div>`;
+    grid.appendChild(card);
+    auth.currentUser.getIdTokenResult().then(tr => {
+      if (tr.claims.role==='admin') {
+        document.getElementById(`act-${p.id}`).innerHTML = `<button style="margin-right:6px" onclick="edit('${p.id}')">Edit</button>
+          <button onclick="del('${p.id}')">Delete</button>`;
+      }
+    });
+  });
+}
+
+async function del(id){
+  if (!confirm('Delete?')) return;
+  const idToken = await auth.currentUser.getIdToken();
+  const res = await fetch('/api/players/'+id, { method:'DELETE', headers:{ Authorization:'Bearer '+idToken }});
+  if (res.ok) loadPlayers(); else alert('Error deleting');
+}
+
+async function edit(id){
+  const newName = prompt('New name?');
+  const newPos = prompt('New position?');
+  if (!newName) return;
+  const idToken = await auth.currentUser.getIdToken();
+  const res = await fetch('/api/players/'+id, {
+    method:'PUT',
+    headers:{ Authorization:'Bearer '+idToken, 'Content-Type':'application/json' },
+    body: JSON.stringify({ name: newName, position: newPos })
+  });
+  if (res.ok) loadPlayers(); else alert('Error updating');
+}
+</script>
+</body></html>
